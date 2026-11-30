@@ -470,6 +470,8 @@ h2 span{font-variant-numeric:tabular-nums;font-size:11.5px}
 .rn{width:21px;height:21px;border-radius:50%;background:var(--accent);color:var(--accent-ink);font-size:11px;
   font-weight:700;display:flex;align-items:center;justify-content:center;margin-top:1px}
 .rn.off{background:transparent;border:1px solid var(--line);color:var(--muted)}
+.rn.dest{background:transparent;border:1.5px dashed var(--accent);color:var(--accent)}   /* 도착지(집·사무실): 방문 번호와 헷갈리지 않게 점선 */
+.rrow.end{background:var(--accent-soft)}
 .rmain{border:0;background:none;color:inherit;font:inherit;text-align:left;padding:0;cursor:pointer;min-width:0}
 .rmain .l1{display:flex;gap:7px;align-items:baseline;flex-wrap:wrap}
 .rt{font-variant-numeric:tabular-nums;font-size:11.5px;color:var(--muted)}
@@ -847,7 +849,7 @@ function fitShown(gu){const b=gu&&gu!=="전체"?guBox(gu):VB1.slice();
   let x0=b[0],y0=b[1],x1=b[0]+b[2],y1=b[1]+b[3];
   const add=p=>{x0=Math.min(x0,p[0]);y0=Math.min(y0,p[1]);x1=Math.max(x1,p[0]);y1=Math.max(y1,p[1])};
   items.forEach(it=>{if(it.pos&&visible(it))add(it.pos)});
-  (RT?((RT.st?[RT.st]:[]).concat(RT.rows.map(r=>r.it))):[]).forEach(s=>{if(s&&s.pos)add(s.pos)});
+  (RT?((RT.st?[RT.st]:[]).concat(RT.rows.map(r=>r.it)).concat(RT.dest?[RT.dest.it]:[])):[]).forEach(s=>{if(s&&s.pos)add(s.pos)});
   const m=PAD*2;fitBox([x0-m,y0-m,x1-x0+2*m,y1-y0+2*m])}
 // 대한민국 전체 상자(위도 33.0~38.7, 경도 124.5~131.5) — 축소 한도와 이동 범위의 기준
 let KOREA=null;
@@ -1287,7 +1289,7 @@ function drawHead(){
   const ch=document.getElementById("schev");if(ch)ch.textContent=(!isWide()&&SH.h>=SH.maxH-8)?"⌄":"⌃"}
 let bodyMode="",bodyScroll=0;
 // ── 도움말: 예전엔 목록·경로 아래에 늘 붙어 있던 사용 설명 — ⚙ 메뉴에서 열 때만 보인다 ──
-const HELP=[["지도와 목록","바탕 지도는 Esri 기본 지도(밝은/어두운 회색)이고, 경남·부산 시군구 경계를 옅게 깔았습니다. 지도 점 색은 예약된 요일마다 달고(왼쪽 아래 범례), 예약이 아직 없는 건은 흰 점, 완료 건은 회색 점입니다. 점이 서로 가리지 않게 이름표는 감추고 점만 크게 깔았습니다 — 이름표는 지도를 충분히 확대(14단계 이상)하거나 그 점을 고르면 나타납니다. 점을 누르면 아래 시트에 그 고객의 정보 카드가 떠서 전화·길찾기를 할 수 있고, 위쪽 지도에서는 그 점이 이름표와 함께 강조됩니다. `✕ 목록으로`·지도 빈 곳·Esc 키로 닫힙니다. 아래 시트는 맨 위 손잡이를 끌어 높이를 바꾸고(접힘·중간·크게), 손잡이를 한 번 톡 누르면 다음 단계로 넘어갑니다. 목록을 맨 위에서 아래로 당겨도 시트가 내려갑니다. 완료 포함·경로 추천·밤/낮·잠금은 오른쪽 위 ⚙ 메뉴에 있습니다. 예정 건은 시트 `좌표` 탭의 네이버 좌표에 찍고, 좌표를 못 찾은 건과 완료 건은 주소에 적힌 동의 가운데 부근에 찍습니다. 경계는 행정동 기준이라 신정동처럼 여러 행정동으로 나뉜 곳은 그 중간에 표시됩니다. 주소에 동이 적혀 있지 않은 완료 건은 지도에 없고 목록의 '동 확인 필요'에 있습니다. 고객 점을 잇달아 두 번 누르면 두 지점 사이 거리·시간이 ①→②로 이어지고(내 위치 청록 점을 누르면 내 위치에서 그 고객까지), 시트 맨 위 한 줄에서 ✕로 지웁니다. 구간 탭에 네이버 실측이 있으면 그 값, 없으면 직선거리로 어림해 (추정)을 붙입니다."],["경로 추천","확정 예약은 시간을 그대로 두고, 미확정 건을 이동 시간이 가장 적게 늘어나는 자리에 끼웠습니다. 이동 시간과 경로 선은 네이버 길찾기에서 받은 자동차 기준 값이고, 받은 시점의 교통 상황이 반영되어 있습니다. 주차와 건물 출입 시간은 들어 있지 않으니 건당 작업 시간에 포함해 잡으세요. 시작 시각은 첫 방문지에 도착하는 시각이고, 출발지를 고르면 거기서 떠나야 하는 시각을 거꾸로 계산해 보여줍니다. 아직 네이버 값이 없는 구간은 (어림)으로 표시하고 점선으로 그립니다. 사무실을 넣으면 머무는 시간도 건당 작업 시간만큼 잡습니다. 넣고 뺀 내용과 직접 바꾼 순서는 날짜별로 저장됩니다."]];
+const HELP=[["지도와 목록","바탕 지도는 Esri 기본 지도(밝은/어두운 회색)이고, 경남·부산 시군구 경계를 옅게 깔았습니다. 지도 점 색은 예약된 요일마다 달고(왼쪽 아래 범례), 예약이 아직 없는 건은 흰 점, 완료 건은 회색 점입니다. 점이 서로 가리지 않게 이름표는 감추고 점만 크게 깔았습니다 — 이름표는 지도를 충분히 확대(14단계 이상)하거나 그 점을 고르면 나타납니다. 점을 누르면 아래 시트에 그 고객의 정보 카드가 떠서 전화·길찾기를 할 수 있고, 위쪽 지도에서는 그 점이 이름표와 함께 강조됩니다. `✕ 목록으로`·지도 빈 곳·Esc 키로 닫힙니다. 아래 시트는 맨 위 손잡이를 끌어 높이를 바꾸고(접힘·중간·크게), 손잡이를 한 번 톡 누르면 다음 단계로 넘어갑니다. 목록을 맨 위에서 아래로 당겨도 시트가 내려갑니다. 완료 포함·경로 추천·밤/낮·잠금은 오른쪽 위 ⚙ 메뉴에 있습니다. 예정 건은 시트 `좌표` 탭의 네이버 좌표에 찍고, 좌표를 못 찾은 건과 완료 건은 주소에 적힌 동의 가운데 부근에 찍습니다. 경계는 행정동 기준이라 신정동처럼 여러 행정동으로 나뉜 곳은 그 중간에 표시됩니다. 주소에 동이 적혀 있지 않은 완료 건은 지도에 없고 목록의 '동 확인 필요'에 있습니다. 고객 점을 잇달아 두 번 누르면 두 지점 사이 거리·시간이 ①→②로 이어지고(내 위치 청록 점을 누르면 내 위치에서 그 고객까지), 시트 맨 위 한 줄에서 ✕로 지웁니다. 구간 탭에 네이버 실측이 있으면 그 값, 없으면 직선거리로 어림해 (추정)을 붙입니다."],["경로 추천","확정 예약은 시간을 그대로 두고, 미확정 건을 이동 시간이 가장 적게 늘어나는 자리에 끼웠습니다. 이동 시간과 경로 선은 네이버 길찾기에서 받은 자동차 기준 값이고, 받은 시점의 교통 상황이 반영되어 있습니다. 주차와 건물 출입 시간은 들어 있지 않으니 건당 작업 시간에 포함해 잡으세요. 시작 시각은 첫 방문지에 도착하는 시각이고, 출발지를 고르면 거기서 떠나야 하는 시각을 거꾸로 계산해 보여줍니다. 아직 네이버 값이 없는 구간은 (어림)으로 표시하고 점선으로 그립니다. 사무실을 경로 가운데 넣으면 머무는 시간도 건당 작업 시간만큼 잡습니다. '끝나고'에서 집이나 사무실을 고르면 마지막 방문지에서 거기까지 가는 이동 시간과 도착 시각을 더해 보여줍니다(머무는 시간은 안 잡습니다). 넣고 뺀 내용과 직접 바꾼 순서는 날짜별로 저장됩니다."]];
 let helpOpen=false;
 function openHelp(){helpOpen=true;state.sel=null;openSheet();refresh();const sb=document.getElementById("side");if(sb)sb.scrollTop=0}
 function closeHelp(){if(!helpOpen)return;helpOpen=false;refresh()}
@@ -1375,8 +1377,10 @@ const PXA=3009.93275,PXB=-388883.30734,PYA=-3699.72474,PYB=132080.21713,proj=(ln
 let GEOX={},LEGS={},PLACE={};
 const PNAME={HOME:"집",OFFICE:"사무실"},PWHERE={HOME:"양산 물금읍",OFFICE:"부산 강서구"};
 const realLeg=(a,b)=>a.no&&b.no?LEGS[a.no<b.no?a.no+"|"+b.no:b.no+"|"+a.no]:null;
-let RS={day:null,set:{start:"@HOME",v:2,t0:540,t1:1080,w:40,bridge:true},days:{}},RT=null,rsaveT=null,rsAt=0;
-function takeRS(o){if(!o)return;const s=o.set||{};if(typeof s.start==="string")RS.set.start=s.v>=2?s.start:(s.start||"@HOME");RS.set.v=2;["t0","t1","w"].forEach(k=>{if(typeof s[k]==="number"&&isFinite(s[k]))RS.set[k]=s[k]});if(typeof s.bridge==="boolean")RS.set.bridge=s.bridge;
+let RS={day:null,set:{start:"@HOME",end:"",v:2,t0:540,t1:1080,w:40,bridge:true},days:{}},RT=null,rsaveT=null,rsAt=0;
+function takeRS(o){if(!o)return;const s=o.set||{};if(typeof s.start==="string")RS.set.start=s.v>=2?s.start:(s.start||"@HOME");RS.set.v=2;
+  if(typeof s.end==="string")RS.set.end=/^@(HOME|OFFICE)$/.test(s.end)?s.end:"";   // 끝나고 갈 곳(집·사무실) — 없으면 ""
+  ["t0","t1","w"].forEach(k=>{if(typeof s[k]==="number"&&isFinite(s[k]))RS.set[k]=s[k]});if(typeof s.bridge==="boolean")RS.set.bridge=s.bridge;
   if(o.days&&typeof o.days==="object")RS.days=JSON.parse(JSON.stringify(o.days));if(typeof o.at==="number")rsAt=o.at}
 try{takeRS(JSON.parse(localStorage.getItem("asroute")||"null"))}catch(e){}
 // 경로 설정·순서는 loadMap 이 받는 data 응답(route)에 함께 온다
@@ -1403,7 +1407,9 @@ function planRoute(){RT=null;if(!state.route){drawRouteMap();return}
   const D=routeDay()||"free";RS.day=D;                                   // 상단 날짜 칩과 같은 날을 본다
   const pl=planOf(D),out=new Set(pl.out),inn=new Set(pl.in),fx={};
   let st=null;const sv=RS.set.start;if(sv.charAt(0)==="@"){const id=sv.slice(1);if(PLACE[id])st={pos:PLACE[id],gu:"",no:id}}else if(sv&&dongBy[sv]){const d=dongBy[sv];st={pos:d.c,gu:d.g,no:"start"}}
-  const places=Object.keys(PLACE).filter(id=>id!=="HOME"&&!(st&&st.no===id)).map(id=>({k:"place",no:id,name:PNAME[id]||id,pos:PLACE[id],gu:"",ld:PWHERE[id]||"",model:"",sym:"",date:"",time:""}));
+  const eid=RS.set.end&&RS.set.end.charAt(0)==="@"?RS.set.end.slice(1):"";      // 끝나고 갈 곳(집·사무실)
+  const placeIt=id=>({k:"place",no:id,name:PNAME[id]||id,pos:PLACE[id],gu:"",ld:PWHERE[id]||"",model:"",sym:"",date:"",time:""});
+  const places=Object.keys(PLACE).filter(id=>id!=="HOME"&&!(st&&st.no===id)&&id!==eid).map(placeIt);
   const fixedAll=ups.filter(i=>i.date===D&&tmin(i.time)!=null);
   const autoAll=ups.filter(i=>!fixedAll.includes(i)&&(i.date===D||!isDay(i.date)));
   const otherAll=ups.filter(i=>isDay(i.date)&&i.date!==D);
@@ -1417,9 +1423,13 @@ function planRoute(){RT=null;if(!state.route){drawRouteMap();return}
   let imp=true,n=0;while(imp&&n++<10){imp=false;seq.filter(x=>fx[x.no]==null).forEach(it=>{const b=bestIns(seq.filter(x=>x!==it),it,fx,st);if(b.e.cost<cur.cost-0.5){seq=b.seq;cur=b.e;imp=true}})}
   // 직접 정한 순서가 있으면 그 순서를 따르고, 거기 없는 새 건만 가장 덜 돌아가는 자리에 끼운다
   if(pl.ord){let s2=pl.ord.map(no=>seq.find(i=>i.no===no)).filter(Boolean);seq.filter(i=>!pl.ord.includes(i.no)).forEach(it=>{s2=bestIns(s2,it,fx,st).seq});seq=s2;cur=evalSeq(seq,fx,st)}
+  // 끝나고 갈 곳: 마지막 방문지에서 집·사무실까지의 이동만 더한다(머무는 시간은 안 잡는다)
+  const lastIt=cur.rows.length?cur.rows[cur.rows.length-1].it:null;let dest=null;
+  if(lastIt&&eid&&PLACE[eid]){const dIt=placeIt(eid),same=lastIt.no===eid,tr=same?0:legMin(lastIt,dIt);
+    dest={it:dIt,tr,real:same?true:!!realLeg(lastIt,dIt),at:cur.end+tr,same}}
   const inSeq=new Set(seq.map(i=>i.no));
   const cand=it=>{const b=bestIns(seq,it,fx,st);return{it,add:b.e.travel-cur.travel,fit:b.e.late<=cur.late&&b.e.over<=cur.over}},byAdd=(a,b)=>a.add-b.add;
-  RT={day:D,days,st,manual:!!pl.ord,rows:cur.rows,travel:cur.travel,end:cur.end,dep:cur.dep,late:cur.late,over:cur.over,inSeq,
+  RT={day:D,days,st,manual:!!pl.ord,rows:cur.rows,travel:dest?cur.travel+dest.tr:cur.travel,end:cur.end,dep:cur.dep,late:cur.late,over:cur.over,inSeq,dest,
     rest:pool.map(cand).sort(byAdd),other:otherAll.filter(i=>i.pos&&!inSeq.has(i.no)).map(cand).sort(byAdd),
     places:places.filter(i=>!inSeq.has(i.no)).map(cand),outs:fixedAll.concat(autoAll).filter(i=>out.has(i.no)),nopos:fixedAll.concat(autoAll).filter(i=>!i.pos)};
   drawRouteMap()}
@@ -1431,14 +1441,14 @@ function smoothPath(p){const n=p.length;if(!n)return "";const f=v=>v.toFixed(1);
     d+="C"+f(p1[0]+(p2[0]-p0[0])/6)+","+f(p1[1]+(p2[1]-p0[1])/6)+" "+f(p2[0]-(p3[0]-p1[0])/6)+","+f(p2[1]-(p3[1]-p1[1])/6)+" "+f(p2[0])+","+f(p2[1])}
   return d}
 function drawRouteMap(){gRoute.textContent="";gNum.textContent="";if(!RT||!RT.rows.length)return;
-  const stops=(RT.st?[RT.st]:[]).concat(RT.rows.map(r=>r.it));
+  const stops=(RT.st?[RT.st]:[]).concat(RT.rows.map(r=>r.it)).concat(RT.dest?[RT.dest.it]:[]);
   for(let i=1;i<stops.length;i++){const a=stops[i-1],b=stops[i],L=realLeg(a,b);let pts=[a.pos,b.pos];
     if(L&&L.path&&L.path.length>1){const p=a.no<b.no?L.path:L.path.slice().reverse();pts=[a.pos].concat(p,[b.pos])}
     const d=smoothPath(pts);
     el("path",{class:"rline case"+(L?"":" est"),d},gRoute);   // 지도 위에서도 또렷하게: 아래에 바탕색 테두리
     el("path",{class:"rline"+(L?"":" est"),d},gRoute)}
   RT.nums=[];const badge=(pos,txt)=>{const g=el("g",{class:"rnum"},gNum);const c=el("circle",{},g),t=el("text",{},g);t.textContent=txt;RT.nums.push({pos,c,t})};
-  if(RT.st)badge(RT.st.pos,"출");RT.rows.forEach((r,i)=>badge(r.it.pos,String(i+1)))}
+  if(RT.st)badge(RT.st.pos,"출");RT.rows.forEach((r,i)=>badge(r.it.pos,String(i+1)));if(RT.dest)badge(RT.dest.it.pos,"도")}
 function sizeRoute(u){if(!RT||!RT.nums)return;RT.nums.forEach(n=>{const x=n.pos[0]-8*u,y=n.pos[1]-8*u;n.c.setAttribute("cx",x);n.c.setAttribute("cy",y);n.c.setAttribute("r",7*u);n.t.setAttribute("x",x);n.t.setAttribute("y",y+3.2*u);n.t.setAttribute("font-size",9*u)})}
 function editPlan(fn){const p=planOf(RS.day);fn(p);RS.days[RS.day]=p;saveRS();refresh()}
 const drop=(a,no)=>a.filter(n=>n!==no);
@@ -1469,17 +1479,22 @@ window.addEventListener("pointerup",dragStop(true));window.addEventListener("poi
 document.addEventListener("touchmove",e=>{if(DR)e.preventDefault()},{passive:false});
 document.addEventListener("contextmenu",e=>{if(DR||PD)e.preventDefault()});
 function drawRoute(s){const R=RT;if(!R)return;const box=h("div","rp",s);
-  const hd=h("h2",null,box);h("b",null,hd,"경로 추천");const est=R.rows.filter((r,i)=>(i>0||R.st)&&!r.real).length;h("span",null,hd,est?"어림 "+est+"구간 포함":"네이버 길찾기 기준");
+  const hd=h("h2",null,box);h("b",null,hd,"경로 추천");const est=R.rows.filter((r,i)=>(i>0||R.st)&&!r.real).length+(R.dest&&!R.dest.real?1:0);h("span",null,hd,est?"어림 "+est+"구간 포함":"네이버 길찾기 기준");
   // 날짜 고르기는 상단 필터의 날짜 칩으로 옮겼다(같은 줄이 두 번 나오지 않게)
   const f=h("div","rset",box);const lab=t=>{const l=h("label",null,f);h("span",null,l,t);return l};
   const sel=document.createElement("select");lab("출발").appendChild(sel);const o0=h("option",null,sel,"첫 방문지부터");o0.value="";["HOME","OFFICE"].forEach(id=>{const o=h("option",null,sel,PNAME[id]+(PLACE[id]?"":" (좌표 대기 중)"));o.value="@"+id});
   GUS.forEach(g=>{const og=document.createElement("optgroup");og.label=g;sel.appendChild(og);GEO.dongs.filter(d=>d.g===g).map(d=>d.n).sort().forEach(n=>{const o=h("option",null,og,n);o.value=g+"/"+n})});
   sel.value=RS.set.start;sel.onchange=()=>{RS.set.start=sel.value;saveRS();refresh();fitShown(state.gu)};
+  // 끝나고 갈 곳 — 마지막 방문을 마친 뒤 집이나 사무실로 가는 이동까지 계산한다
+  const dsel=document.createElement("select");lab("끝나고").appendChild(dsel);
+  [["","바로 종료"],["@HOME",PNAME.HOME+(PLACE.HOME?"":" (좌표 대기 중)")],["@OFFICE",PNAME.OFFICE+(PLACE.OFFICE?"":" (좌표 대기 중)")]]
+    .forEach(p=>{const o=h("option",null,dsel,p[1]);o.value=p[0]});
+  dsel.value=RS.set.end||"";dsel.onchange=()=>{RS.set.end=dsel.value;saveRS();refresh();fitShown(state.gu)};
   const tin=(t,k)=>{const i=document.createElement("input");i.type="time";i.value=hhmm(RS.set[k]);lab(t).appendChild(i);i.onchange=()=>{const v=tmin(i.value);if(v!=null){RS.set[k]=v;saveRS();refresh()}}};
   tin("첫 방문","t0");tin("종료","t1");
   const wi=document.createElement("input");wi.type="number";wi.min=10;wi.max=240;wi.step=5;wi.value=RS.set.w;lab("건당 작업(분)").appendChild(wi);wi.onchange=()=>{const v=Math.round(+wi.value);if(v>=5&&v<=480){RS.set.w=v;saveRS();refresh()}};
   const bl=h("label",null,f);if(!GUS.includes("동구"))bl.style.display="none";const bc=document.createElement("input");bc.type="checkbox";bc.checked=RS.set.bridge;bl.appendChild(bc);h("span",null,bl,"울산대교(유료) 이용");bc.onchange=()=>{RS.set.bridge=bc.checked;saveRS();refresh()};
-  h("div","rsum",box,R.rows.length?(R.dep!=null?(PNAME[R.st.no]||"출발지")+"에서 "+hhmm(R.dep)+" 출발 · ":"")+"방문 "+R.rows.length+"건 · 이동 합계 "+R.travel+"분 · "+hhmm(R.end)+" 종료 예상":"이 날 경로에 든 건이 없습니다. 아래 목록에서 넣기를 누르세요.");
+  h("div","rsum",box,R.rows.length?(R.dep!=null?(PNAME[R.st.no]||"출발지")+"에서 "+hhmm(R.dep)+" 출발 · ":"")+"방문 "+R.rows.length+"건 · 이동 합계 "+R.travel+"분"+(R.dest?"(복귀 포함)":"")+" · "+hhmm(R.end)+(R.dest?" 작업 끝 · "+R.dest.it.name+" "+hhmm(R.dest.at)+" 도착":" 종료 예상"):"이 날 경로에 든 건이 없습니다. 아래 목록에서 넣기를 누르세요.");
   if(R.late)h("div","rwarn",box,"예약 시간에 늦는 건이 있습니다(합계 "+R.late+"분). 넣은 건을 빼거나 시작 시간을 당겨 보세요.");
   if(R.over)h("div","rwarn",box,"종료 시간을 "+R.over+"분 넘깁니다.");
   if(R.rows.length>1){const tip=h("div","rtip",box,R.manual?"직접 정한 순서입니다. ":"번호를 잡고 끌거나 줄을 길게 누른 채 위아래로 옮기면 순서가 바뀝니다.");
@@ -1491,6 +1506,10 @@ function drawRoute(s){const R=RT;if(!R)return;const box=h("div","rp",s);
   R.rows.forEach((r,i)=>{const meta=[];if(i>0||R.st)meta.push("이동 "+r.tr+"분"+(r.real?"":"(어림)"));if(i>0&&r.wait>=10)meta.push("대기 "+r.wait+"분");if(r.late)meta.push("예약보다 "+r.late+"분 늦음");
     if(!r.fixed&&isDay(r.it.date)&&r.it.date!==R.day)meta.push("원래 "+r.it.date+" "+r.it.time+" 예약");
     const q=row(r.it,String(i+1),a=>h("span","rt"+(r.fixed?" fx":""),a,(r.fixed?"예약 ":"")+hhmm(r.start)),meta.join(" · "),r.late>0,"빼기",routeOut);q.w.classList.add("inr");q.rn.classList.add("grip");rowDrag(q,i)});
+  if(R.dest){const d=R.dest,w=h("div","rrow end",box);h("span","rn dest",w,"도");
+    const m=h("div","rmain",w);const a=h("div","l1",m);h("span","rt",a,hhmm(d.at)+" 도착");h("span","who",a,d.it.name);
+    if(d.it.ld)h("div","mdl",m,d.it.ld);h("div","rmeta",m,d.same?"마지막 방문지가 여기입니다":"마지막 방문 뒤 복귀 이동 "+d.tr+"분"+(d.real?"":"(어림)"));
+    const b=h("button","ract",w,"빼기");b.type="button";b.onclick=()=>{RS.set.end="";saveRS();refresh();fitShown(state.gu)}}
   const sec=(title,arr,l1,meta,btn,fn)=>{if(!arr.length)return;const t=h("div","dn",box,title+" ");h("span",null,t,arr.length+"건");arr.forEach(c=>row(c.it||c,null,a=>l1(a,c),meta(c),false,btn,fn))};
   const addTxt=c=>"넣으면 이동 +"+c.add+"분"+(c.fit?"":" · 시간이 모자람");
   sec("들를 곳",R.places,()=>{},addTxt,"넣기",routeIn);
