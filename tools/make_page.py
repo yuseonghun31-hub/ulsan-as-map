@@ -100,6 +100,8 @@ def build(cfg, base):
     s = once(s, '<button id="zul" class="zf" aria-label="울산만 보기">울산</button>',
              f'<button id="zul" class="zf" aria-label="{lab}만 보기">구역</button>')
     s = sub_once(s, r"PWHERE=\{[^}]*\};", 'PWHERE={HOME:"집",OFFICE:"사무실"};')
+    # 동료들은 사무실을 '거점'이라 부른다 — 지도 표시·경로 추천의 이름만 바꾼다
+    s = once(s, 'PNAME={HOME:"집",OFFICE:"사무실"}', 'PNAME={HOME:"집",OFFICE:"거점"}')
     s = once(s, 'aria-label="경남·부산 지도 위에 울산 남구·중구·북구·동구 동 경계와 방문 위치"',
              f'aria-label="지도 위에 {"·".join(gus)} 동 경계와 방문 위치"')
     s = s.replace("<!-- 형님 지도 -->", "")
